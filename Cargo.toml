@@ -1,0 +1,21 @@
+[package]
+name = "nmea-quantity"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.77"
+license = "MIT OR Apache-2.0"
+description = "Map one lifted NMEA integer onto an exact quantity record without changing the stored integer."
+readme = "README.md"
+repository = "https://github.com/SuperInstance/nmea-quantity"
+homepage = "https://github.com/SuperInstance/nmea-quantity"
+keywords = ["nmea", "quantity", "units"]
+categories = ["science"]
+
+[lib]
+name = "nmea_quantity"
+path = "src/lib.rs"
+
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
