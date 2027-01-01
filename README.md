@@ -1,5 +1,7 @@
 # nmea-quantity
 
+[Source](https://github.com/SuperInstance/nmea-quantity) · [API docs](https://docs.rs/nmea-quantity) · [crates.io](https://crates.io/crates/nmea-quantity)
+
 `nmea-quantity` maps one lifted NMEA integer, plus its predicate and optional unit letter, onto an exact quantity record. The stored integer is left unchanged. The record carries a scale numerator and denominator and a catalog unit symbol. The caller converts with `exact-units` afterwards.
 
 This is a mapper. It does not lift sentences, open a serial port, or convert catalog units. `nmea-lift` stays sentence-in, facts-or-reject. `nmea-course` and `nmea-mwv` stay lifters. Unit conversion stays in `exact-units`.
@@ -141,6 +143,13 @@ The battle tests map the required predicates, keep signed DPT offset separate, r
 3. Convert with `exact-units` only after this map, and only with the catalog symbol on the record. Do not look up `K` or `N`, and use `min` only where the record itself says `min` (`zone_minutes`).
 4. Do not add `depth_mm` and `dpt_offset_mm` inside this crate.
 5. Read [docs/guide.md](docs/guide.md) for the traps and [docs/agents.md](docs/agents.md) for the call contract.
+
+## Related crates
+
+- [`exact-units`](https://crates.io/crates/exact-units): converts the unit this crate names
+- [`nmea-lift`](https://crates.io/crates/nmea-lift): lifts depth, position and speed
+- [`nmea-course`](https://crates.io/crates/nmea-course): lifts course and heading
+- [`nmea-mwv`](https://crates.io/crates/nmea-mwv): lifts wind
 
 ## License
 
