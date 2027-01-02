@@ -52,18 +52,44 @@ fn required_maps_keep_the_stored_integer() {
 }
 
 #[test]
-fn mwv_k_is_refused_and_is_not_kelvin() {
-    match map_quantity("wind_speed_e3", 100, Some("K")) {
-        Err(MapError::UnsupportedUnitLetter { letter }) => assert_eq!(letter, "K"),
-        other => panic!("expected UnsupportedUnitLetter for K, got {other:?}"),
+fn mwv_k_is_kilometres_per_hour_given_in_knots() {
+    // 18.520 km/h is exactly 10 knots.
+    let q = map_quantity("wind_speed_e3", 18_520, Some("K")).unwrap();
+    assert_eq!(q.stored, 18_520);
+    assert_eq!(q.value_num(), 10 * q.value_den());
+    assert_eq!((q.unit_symbol, q.unit_name), ("kn", "knot"));
+}
+
+#[test]
+fn mwv_m_is_metres_per_second_given_in_knots() {
+    // 463.000 m/s is exactly 900 knots.
+    let q = map_quantity("wind_speed_e3", 463_000, Some("M")).unwrap();
+    assert_eq!(q.stored, 463_000);
+    assert_eq!(q.value_num(), 900 * q.value_den());
+    assert_eq!((q.unit_symbol, q.unit_name), ("kn", "knot"));
+}
+
+/// 3.6 km/h is 1 m/s, so the two letters must agree exactly at every speed.
+#[test]
+fn mwv_k_and_m_agree_on_the_same_wind() {
+    for mps in 0..=200 {
+        let m = map_quantity("wind_speed_e3", mps * 1000, Some("M")).unwrap();
+        let k = map_quantity("wind_speed_e3", mps * 3600, Some("K")).unwrap();
+        assert_eq!(
+            m.value_num() * k.value_den(),
+            k.value_num() * m.value_den(),
+            "{mps} m/s"
+        );
     }
 }
 
 #[test]
-fn mwv_m_is_refused() {
-    match map_quantity("wind_speed_e3", 100, Some("M")) {
-        Err(MapError::UnsupportedUnitLetter { letter }) => assert_eq!(letter, "M"),
-        other => panic!("expected UnsupportedUnitLetter for M, got {other:?}"),
+fn other_wind_letters_are_still_refused() {
+    for letter in ["S", "k", "m", "n", "KM"] {
+        match map_quantity("wind_speed_e3", 100, Some(letter)) {
+            Err(MapError::UnknownUnitLetter { letter: found }) => assert_eq!(found, letter),
+            other => panic!("expected UnknownUnitLetter for {letter}, got {other:?}"),
+        }
     }
 }
 
