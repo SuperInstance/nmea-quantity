@@ -79,11 +79,15 @@ A missing field is not zero. The mapper maps only an integer the caller already 
 
 ## MWV `K` and `M`
 
-This crate refuses `K` and `M`.
+Since 0.1.3 all three MWV letters map to `kn`, so wind speeds from different instruments can be compared. The stored integer is unchanged; the scale carries the exact conversion.
 
-`K` on the MWV wire is kilometres per hour. Catalog lookup of `K` is kelvin. `M` is metres per second. Neither `km/h` nor `m/s` is a catalog entry. Emitting a composed rational would invent a unit symbol the catalog does not name. Refusing keeps the record's `unit_symbol` a real catalog symbol.
+| Letter | On the wire | Scale to `kn` |
+|---|---|---|
+| `N` | thousandths of a knot | `1/1000` |
+| `K` | thousandths of a km/h | `1/1852` |
+| `M` | thousandths of a m/s | `9/4630` |
 
-A caller who needs kilometres per hour or metres per second must compose that conversion after this crate, from catalog `km` and `h` or from catalog `m` and `s`. That composition is outside this mapper.
+One knot is 1852 m per hour, so 18.520 km/h is exactly 10 knots. `K` is not kelvin: do not call `Unit::lookup("K")`. `km/h` and `m/s` are not catalog symbols, and the record never names them.
 
 ## Caller path
 
@@ -100,7 +104,7 @@ A rejected lift never reaches this mapper. A refused map yields no quantity.
 
 `map_quantity("wind_speed_e3", 100, None)` is `MissingUnitLetter`. The mapper does not invent `kn`.
 
-`map_quantity("wind_speed_e3", 100, Some("K"))` is `UnsupportedUnitLetter`. The mapper does not treat `K` as kelvin and does not invent `km/h`.
+`map_quantity("wind_speed_e3", 100, Some("K"))` is `100/1852` `kn`. The mapper does not treat `K` as kelvin and does not name `km/h`.
 
 `map_quantity("fix_quality", 1, None)` is `UnknownPredicate`.
 

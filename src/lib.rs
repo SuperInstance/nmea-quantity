@@ -58,6 +58,11 @@ pub struct Quantity {
 
 impl Quantity {
     /// Rational numerator of the exact value: `stored * scale_num`.
+    ///
+    /// # Panics
+    ///
+    /// If the product does not fit `i64`. Only MWV letter `M` has a `scale_num`
+    /// above 1 (it is 9), so that needs a stored speed above 10^18.
     pub fn value_num(&self) -> i64 {
         self.stored
             .checked_mul(self.scale_num)
@@ -79,7 +84,7 @@ pub enum MapError {
     MissingUnitLetter { pred: String },
     /// A unit letter was given for a predicate that does not take one.
     UnexpectedUnitLetter { pred: String, letter: String },
-    /// MWV letter `K` or `M`. `K` is not kelvin. `M` is not a catalog speed.
+    /// No longer returned. Before 0.1.3, MWV letters `K` and `M` gave this.
     UnsupportedUnitLetter { letter: String },
     /// The unit letter is not an NMEA speed letter this crate maps.
     UnknownUnitLetter { letter: String },
@@ -90,6 +95,10 @@ pub enum MapError {
 /// `unit_letter` is required for `wind_speed_e3`. Other mapped predicates
 /// refuse a present letter. The stored integer is copied onto the record
 /// unchanged.
+///
+/// Wind speed comes out in knots for all three MWV letters. The scale carries
+/// the exact conversion: 1 knot is 1.852 km/h, so thousandths of a km/h are
+/// `1/1852` knot each and thousandths of a m/s are `9/4630` knot each.
 pub fn map_quantity(
     pred: &str,
     stored: i64,
@@ -186,22 +195,26 @@ fn wind_speed(stored: i64, letter: Option<&str>) -> Result<Quantity, MapError> {
             pred: "wind_speed_e3".to_string(),
         });
     };
-    match letter {
-        "N" => Ok(Quantity {
-            pred: "wind_speed_e3".to_string(),
-            stored,
-            scale_num: 1,
-            scale_den: 1000,
-            unit_symbol: UNIT_KN,
-            unit_name: "knot",
-        }),
-        "K" | "M" => Err(MapError::UnsupportedUnitLetter {
-            letter: letter.to_string(),
-        }),
-        other => Err(MapError::UnknownUnitLetter {
-            letter: other.to_string(),
-        }),
-    }
+    // One knot is 1852 m in 3600 s.
+    let (scale_num, scale_den) = match letter {
+        "N" => (1, 1000),
+        "K" => (1, 1852),
+        "M" => (9, 4630),
+        other => {
+            return Err(MapError::UnknownUnitLetter {
+                letter: other.to_string(),
+            })
+        }
+    };
+    scaled(
+        "wind_speed_e3",
+        stored,
+        None,
+        scale_num,
+        scale_den,
+        UNIT_KN,
+        "knot",
+    )
 }
 
 #[cfg(test)]

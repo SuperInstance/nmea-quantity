@@ -25,6 +25,8 @@
 | `cog_e1deg` | `1/10` | `°` | `degree` |
 | `wind_angle_e1deg` | `1/10` | `°` | `degree` |
 | `wind_speed_e3` + `N` | `1/1000` | `kn` | `knot` |
+| `wind_speed_e3` + `K` | `1/1852` | `kn` | `knot` |
+| `wind_speed_e3` + `M` | `9/4630` | `kn` | `knot` |
 | `water_kn_e3` | `1/1000` | `kn` | `knot` |
 | `vbw_water_long_e3` | `1/1000` | `kn` | `knot` |
 | `vbw_water_trans_e3` | `1/1000` | `kn` | `knot` |
@@ -61,7 +63,7 @@
 | `UnknownPredicate` | the predicate is not in the success table |
 | `MissingUnitLetter` | `wind_speed_e3` with `None` or an empty letter |
 | `UnexpectedUnitLetter` | a letter was given for a predicate that does not take one |
-| `UnsupportedUnitLetter` | `wind_speed_e3` with `K` or `M` |
+| `UnsupportedUnitLetter` | no longer returned since 0.1.3 |
 | `UnknownUnitLetter` | `wind_speed_e3` with a letter other than `N`, `K`, or `M` |
 
 ## Invariants
@@ -71,8 +73,8 @@
 - `sog_milliknots` 22400 is rational `22400/1000` `kn`. The catalog symbol is `kn`. Milliknot is not a catalog unit.
 - `lat_e4min` and `lon_e4min` use catalog `′` or the name `arcmin`. Do not look up `min`.
 - MWV letter `N` maps to `kn`. Letter `N` is not newton.
-- MWV letter `K` is refused. Letter `K` is not kelvin. Do not call `Unit::lookup("K")`.
-- MWV letter `M` is refused. This crate does not invent `km/h` or `m/s`.
+- MWV letter `K` is km/h and maps to `kn` with scale `1/1852`. Letter `K` is not kelvin. Do not call `Unit::lookup("K")`.
+- MWV letter `M` is m/s and maps to `kn` with scale `9/4630`. The record never names `km/h` or `m/s`.
 - Unknown predicates are refused. A missing required unit letter is refused.
 - This crate does not depend on `exact-units`. The caller converts afterwards.
 - `water_kn_e3` stays separate from `sog_milliknots`. VBW knot predicates stay separate from both.
@@ -90,7 +92,7 @@
 
 ## Out of scope
 
-Sentence lifting, checksums, serial I/O, framing, catalog conversion, surface-depth arithmetic, MWV conversion among `K`, `M`, and `N`, query answering, and any change to `nmea-lift`, `nmea-course`, or `nmea-mwv`.
+Sentence lifting, checksums, serial I/O, framing, catalog conversion, surface-depth arithmetic, giving wind speed in any unit but `kn`, query answering, and any change to `nmea-lift`, `nmea-course`, or `nmea-mwv`.
 
 ## does-not-prove
 

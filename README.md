@@ -29,7 +29,7 @@ assert_eq!((sog.value_num(), sog.value_den()), (22400, 1000));
 assert_eq!(sog.unit_symbol, "kn");
 ```
 
-`map_quantity(pred, stored, unit_letter)` returns `Quantity` or `MapError`. Pass `None` when the predicate has no unit letter. Pass `Some("N")` for MWV `wind_speed_e3` in knots.
+`map_quantity(pred, stored, unit_letter)` returns `Quantity` or `MapError`. Pass `None` when the predicate has no unit letter. For MWV `wind_speed_e3`, pass the letter the sentence carried: `Some("N")`, `Some("K")` or `Some("M")`.
 
 The exact value is `stored * scale_num / scale_den` in `unit_symbol`. Keep `stored` for any later equality check. Do not round-trip it through `f64`.
 
@@ -47,6 +47,8 @@ The exact value is `stored * scale_num / scale_den` in `unit_symbol`. Keep `stor
 | `cog_e1deg` | unchanged | `1/10` | `°` (`degree`) |
 | `wind_angle_e1deg` | unchanged | `1/10` | `°` (`degree`) |
 | `wind_speed_e3` with letter `N` | unchanged | `1/1000` | `kn` |
+| `wind_speed_e3` with letter `K` | unchanged | `1/1852` | `kn` |
+| `wind_speed_e3` with letter `M` | unchanged | `9/4630` | `kn` |
 | `water_kn_e3` | unchanged | `1/1000` | `kn` |
 | `vbw_water_long_e3` | unchanged, signed | `1/1000` | `kn` |
 | `vbw_water_trans_e3` | unchanged, signed | `1/1000` | `kn` |
@@ -112,11 +114,17 @@ Do not look up MTW letter `C` as coulomb. Do not look up VHW letter `K` as kelvi
 
 ## MWV letters `K` and `M`
 
-This crate refuses MWV letters `K` and `M`.
+Since 0.1.3 all three MWV letters map to `kn`, so wind speeds from different instruments can be compared. The stored integer is unchanged; the scale carries the exact conversion.
 
-Letter `K` is kilometres per hour on the MWV wire. It is not kelvin. Do not call `Unit::lookup("K")`. Letter `M` is metres per second. `km/h` and `m/s` are not catalog entries. `km`, `h`, `m`, and `s` exist separately in `exact-units`. This mapper does not invent a composed unit and does not emit `km/h` or `m/s`.
+| Letter | On the wire | Scale to `kn` |
+|---|---|---|
+| `N` | thousandths of a knot | `1/1000` |
+| `K` | thousandths of a km/h | `1/1852` |
+| `M` | thousandths of a m/s | `9/4630` |
 
-`wind_speed_e3` with `K` or `M` returns `MapError::UnsupportedUnitLetter`. A missing letter returns `MissingUnitLetter`. Any other letter returns `UnknownUnitLetter`.
+One knot is 1852 m per hour, so 18.520 km/h is exactly 10 knots. `K` is not kelvin: do not call `Unit::lookup("K")`. `km/h` and `m/s` are not catalog symbols, and the record never names them.
+
+A missing letter returns `MissingUnitLetter`. Any other letter returns `UnknownUnitLetter`.
 
 ## Refusals
 
@@ -125,16 +133,16 @@ Letter `K` is kilometres per hour on the MWV wire. It is not kelvin. Do not call
 | `UnknownPredicate` | the predicate is not a mapped NMEA integer quantity |
 | `MissingUnitLetter` | `wind_speed_e3` was called with no unit letter |
 | `UnexpectedUnitLetter` | a letter was given for a predicate that does not take one |
-| `UnsupportedUnitLetter` | MWV `K` or `M` |
+| `UnsupportedUnitLetter` | no longer returned; before 0.1.3, MWV `K` or `M` |
 | `UnknownUnitLetter` | the letter is not `N`, `K`, or `M` |
 
 Unknown predicates are refused. A missing required unit letter is refused. This crate does not invent a unit.
 
 ## Level 4 — what a successful map does not prove
 
-A mapped quantity does not show that `nmea-lift` converted units. The lifter stored an integer. This crate named the scale and the catalog symbol. `min` is not arcmin. Milliknot is not a catalog unit. A float display such as `22.4` is not the stored integer `22400`. A mapped depth is not surface depth. A mapped wind speed in `kn` is not a conversion of MWV `K` or `M`. A mapped `water_kn_e3` is not `sog_milliknots`. A mapped `heading_e1deg` is not `heading_mag_e1deg`. An unmapped `temp_c_e1` is not coulomb. An unmapped `water_kmh_e3` is not kelvin. A present stored `0` is not proof that a missing field was zero.
+A mapped quantity does not show that `nmea-lift` converted units. The lifter stored an integer. This crate named the scale and the catalog symbol. `min` is not arcmin. Milliknot is not a catalog unit. A float display such as `22.4` is not the stored integer `22400`. A mapped depth is not surface depth. A mapped wind speed in `kn` may have been sent in km/h or m/s: the scale says which. A mapped `water_kn_e3` is not `sog_milliknots`. A mapped `heading_e1deg` is not `heading_mag_e1deg`. An unmapped `temp_c_e1` is not coulomb. An unmapped `water_kmh_e3` is not kelvin. A present stored `0` is not proof that a missing field was zero.
 
-The battle tests map the required predicates, keep signed DPT offset separate, refuse `K` and `M`, refuse a missing wind-speed letter, refuse unknown predicates, keep the stored integer beside a float display that is not that integer, map later lifter quantities that have a catalog unit, map `utc_ms` and the named degree dialects, and refuse Celsius, `km/h`, DOP, dB, and degree-per-minute predicates.
+The battle tests map the required predicates, keep signed DPT offset separate, convert MWV `K` and `M` exactly, refuse a missing wind-speed letter, refuse unknown predicates, keep the stored integer beside a float display that is not that integer, map later lifter quantities that have a catalog unit, map `utc_ms` and the named degree dialects, and refuse Celsius, `km/h`, DOP, dB, and degree-per-minute predicates.
 
 ## For agents
 
